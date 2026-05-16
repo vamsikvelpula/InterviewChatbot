@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Interview Practice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Verizon NHG DS", -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    background: #ffffff;
+    color: #000000;
+    line-height: 1.5;
+  }
+  a { color: inherit; text-decoration: none; }
+
+  /* TOP UTILITY BAR */
+  .utility {
+    background: #000;
+    color: #fff;
+    font-size: 12px;
+    padding: 8px 40px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 24px;
+  }
+  .utility a:hover { text-decoration: underline; }
+
+  /* MAIN NAV */
+  nav.primary {
+    background: #fff;
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid #f3f3f3;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .logo::after {
+    content: '';
+    width: 10px;
+    height: 10px;
+    background: #ee0000;
+    border-radius: 50%;
+    margin-left: 2px;
+  }
+  .nav-links {
+    display: flex;
+    gap: 28px;
+    font-size: 15px;
+    font-weight: 500;
+  }
+  .nav-links a { padding: 6px 0; cursor: pointer; }
+  .nav-links a:hover { border-bottom: 2px solid #000; }
+  .nav-cta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .btn {
+    padding: 10px 22px;
+    border-radius: 24px;
+    border: 1px solid #000;
+    background: #fff;
+    color: #000;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: #000; color: #fff; }
+  .btn-primary {
+    background: #000;
+    color: #fff;
+  }
+  .btn-primary:hover { background: #333; }
+  .btn-red {
+    background: #ee0000;
+    color: #fff;
+    border-color: #ee0000;
+  }
+  .btn-red:hover { background: #cc0000; border-color: #cc0000; }
+
+  /* HERO */
+  .hero {
+    padding: 80px 40px 100px;
+    background: #fff;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .hero h1 {
+    font-size: 64px;
+    line-height: 1.05;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    margin-bottom: 24px;
+  }
+  .hero h1 .accent { color: #ee0000; }
+  .hero p.lede {
+    font-size: 20px;
+    color: #333;
+    margin-bottom: 32px;
+    max-width: 540px;
+  }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-visual {
+    background: linear-gradient(135deg, #000 0%, #1a1a1a 100%);
+    border-radius: 12px;
+    padding: 40px;
+    color: #fff;
+    min-height: 380px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-visual::before {
+    content: '';
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(238,0,0,0.4) 0%, transparent 70%);
+  }
+  .hero-visual h3 { font-size: 14px; text-transform: uppercase; letter-spacing: 0.1em; color: #ee0000; margin-bottom: 12px; }
+  .hero-visual h2 { font-size: 32px; font-weight: 700; margin-bottom: 16px; line-height: 1.15; }
+  .hero-visual ul { list-style: none; margin-top: 24px; }
+  .hero-visual li {
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-visual li::before { content: '✓'; color: #ee0000; font-weight: bold; }
+
+  /* SECTION HEADERS */
+  .section {
+    padding: 80px 40px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .section-eyebrow {
+    color: #ee0000;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-weight: 600;
+    margin-bottom: 12px;
+  }
+  .section h2 {
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+    line-height: 1.1;
+  }
+  .section p.intro {
+    font-size: 18px;
+    color: #555;
+    max-width: 700px;
+    margin-bottom: 48px;
+  }
+
+  /* FEATURE CARDS */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+  .card {
+    background: #f6f6f6;
+    border-radius: 12px;
+    padding: 32px;
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+  }
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+  }
+  .card-icon {
+    width: 48px; height: 48px;
+    background: #000;
+    color: #fff;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    margin-bottom: 20px;
+  }
+  .card h3 { font-size: 22px; font-weight: 700; margin-bottom: 10px; }
+  .card p { font-size: 15px; color: #555; }
+  .card a.arrow {
+    display: inline-block;
+    margin-top: 16px;
+    color: #000;
+    font-weight: 600;
+    font-size: 14px;
+    border-bottom: 2px solid #ee0000;
+    padding-bottom: 2px;
+  }
+
+  /* CATEGORIES STRIP */
+  .categories {
+    background: #f6f6f6;
+    padding: 60px 40px;
+  }
+  .categories-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+  }
+  .cat-tile {
+    background: #fff;
+    padding: 28px 24px;
+    border-radius: 10px;
+    border: 1px solid #e5e5e5;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cat-tile:hover { border-color: #000; transform: translateY(-2px); }
+  .cat-tile h4 { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  .cat-tile p { font-size: 13px; color: #666; }
+  .cat-tile .tag {
+    display: inline-block;
+    background: #ee0000;
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    font-weight: 600;
+  }
+
+  /* HOW IT WORKS */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .step {
+    border-top: 3px solid #ee0000;
+    padding-top: 20px;
+  }
+  .step .num { font-size: 14px; color: #ee0000; font-weight: 700; margin-bottom: 8px; }
+  .step h4 { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .step p { font-size: 14px; color: #555; }
+
+  /* CTA BANNER */
+  .cta-banner {
+    background: #000;
+    color: #fff;
+    padding: 80px 40px;
+    text-align: center;
+  }
+  .cta-banner h2 {
+    font-size: 48px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+  .cta-banner p { font-size: 18px; color: #ccc; margin-bottom: 28px; }
+
+  /* FOOTER */
+  footer {
+    background: #000;
+    color: #999;
+    padding: 50px 40px 30px;
+    border-top: 1px solid #222;
+  }
+  .footer-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 40px;
+    margin-bottom: 30px;
+  }
+  .footer-grid h5 { color: #fff; font-size: 14px; margin-bottom: 16px; }
+  .footer-grid a { display: block; font-size: 13px; padding: 4px 0; }
+  .footer-grid a:hover { color: #fff; }
+  .copy {
+    max-width: 1400px;
+    margin: 0 auto;
+    border-top: 1px solid #222;
+    padding-top: 20px;
+    font-size: 12px;
+  }
+
+  /* CHATBOT */
+  .chat-fab {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 64px; height: 64px;
+    border-radius: 50%;
+    background: #ee0000;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-size: 26px;
+    box-shadow: 0 8px 24px rgba(238,0,0,0.4);
+    z-index: 200;
+    transition: transform 0.2s;
+  }
+  .chat-fab:hover { transform: scale(1.08); }
+  .chat-window {
+    position: fixed;
+    bottom: 100px;
+    right: 24px;
+    width: 380px;
+    height: 560px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 200;
+  }
+  .chat-window.open { display: flex; }
+  .chat-head {
+    background: #000;
+    color: #fff;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .chat-head .title { display: flex; align-items: center; gap: 10px; }
+  .chat-head .av {
+    width: 36px; height: 36px;
+    background: #ee0000;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }
+  .chat-head h4 { font-size: 15px; font-weight: 600; }
+  .chat-head small { font-size: 11px; color: #aaa; }
+  .chat-close {
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+  }
+  .chat-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    background: #f6f6f6;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.4; }
+  .msg.bot { background: #fff; align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.user { background: #000; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .qr {
+    background: #fff;
+    border: 1px solid #000;
+    padding: 6px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .qr:hover { background: #000; color: #fff; }
+  .chat-input {
+    padding: 12px;
+    border-top: 1px solid #e5e5e5;
+    background: #fff;
+    display: flex;
+    gap: 8px;
+  }
+  .chat-input input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #ddd;
+    border-radius: 20px;
+    font-size: 14px;
+    outline: none;
+  }
+  .chat-input input:focus { border-color: #000; }
+  .chat-input button {
+    background: #ee0000;
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 0 18px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; padding: 40px 20px; }
+    .hero h1 { font-size: 40px; }
+    .features, .categories-inner, .steps, .footer-grid { grid-template-columns: 1fr 1fr; }
+    .nav-links { display: none; }
+    .section { padding: 40px 20px; }
+    .section h2 { font-size: 32px; }
+    .chat-window { width: calc(100vw - 32px); right: 16px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="utility">
+    <a href="#">Personal</a>
+    <a href="#">Business</a>
+    <a href="#">Support</a>
+    <a href="#">Sign In</a>
+  </div>
+
+  <nav class="primary">
+    <div class="logo">AI Interview Practice</div>
+    <div class="nav-links">
+      <a>Practice</a>
+      <a>Jobs</a>
+      <a>Resources</a>
+      <a>Pricing</a>
+      <a>For Recruiters</a>
+    </div>
+    <div class="nav-cta">
+      <button class="btn">Log in</button>
+      <button class="btn btn-red">Get started</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div>
+      <div class="section-eyebrow">Powered by AI</div>
+      <h1>Land your next role with <span class="accent">AI Interview Practice</span>.</h1>
+      <p class="lede">Practice real interview questions with our AI agent, get instant feedback, and match with thousands of open roles — all in one place.</p>
+      <div class="hero-actions">
+        <button class="btn btn-red">Start practicing free</button>
+        <button class="btn">Browse open jobs</button>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <h3>Today's Session</h3>
+      <h2>Software Engineer — Mock Interview</h2>
+      <p style="color:#bbb; font-size:14px;">Tailored to your résumé and target company.</p>
+      <ul>
+        <li>Behavioral & situational questions</li>
+        <li>Live coding & system design</li>
+        <li>Real-time scoring & feedback</li>
+        <li>Match score against 12,000+ jobs</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section class="section">
+    <div class="section-eyebrow">Why AI Interview Practice</div>
+    <h2>Everything you need to interview with confidence.</h2>
+    <p class="intro">From the first practice question to your final offer — get personalized coaching, real job matches, and recruiter visibility.</p>
+
+    <div class="features">
+      <div class="card">
+        <div class="card-icon">💬</div>
+        <h3>AI Mock Interviews</h3>
+        <p>Practice with an AI interviewer that adapts to your role, level, and target company. Voice or text — your choice.</p>
+        <a class="arrow">Start a session →</a>
+      </div>
+      <div class="card">
+        <div class="card-icon">📊</div>
+        <h3>Instant Feedback</h3>
+        <p>Get scored on clarity, structure, technical accuracy, and communication. See exactly what to improve.</p>
+        <a class="arrow">View sample report →</a>
+      </div>
+      <div class="card">
+        <div class="card-icon">🎯</div>
+        <h3>Smart Job Matching</h3>
+        <p>We surface jobs that match your skills and interview readiness — and tell recruiters you're prepared.</p>
+        <a class="arrow">Explore jobs →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section class="categories">
+    <div style="max-width:1400px; margin:0 auto 30px;">
+      <div class="section-eyebrow">Practice tracks</div>
+      <h2 style="font-size:36px; font-weight:700;">Built for every role.</h2>
+    </div>
+    <div class="categories-inner">
+      <div class="cat-tile">
+        <span class="tag">Most popular</span>
+        <h4>Software Engineering</h4>
+        <p>Coding, system design, behavioral.</p>
+      </div>
+      <div class="cat-tile">
+        <h4>Data Science & ML</h4>
+        <p>SQL, modeling, case studies.</p>
+      </div>
+      <div class="cat-tile">
+        <h4>Product Management</h4>
+        <p>Product sense, execution, strategy.</p>
+      </div>
+      <div class="cat-tile">
+        <span class="tag">New</span>
+        <h4>AI / GenAI Roles</h4>
+        <p>LLMs, prompting, evals, agents.</p>
+      </div>
+      <div class="cat-tile">
+        <h4>Consulting</h4>
+        <p>Case interviews, market sizing.</p>
+      </div>
+      <div class="cat-tile">
+        <h4>Finance & Banking</h4>
+        <p>Technical and fit interviews.</p>
+      </div>
+      <div class="cat-tile">
+        <h4>Sales & Customer Success</h4>
+        <p>Roleplays and discovery calls.</p>
+      </div>
+      <div class="cat-tile">
+        <h4>Early Career & Grads</h4>
+        <p>Internships and new-grad rounds.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section">
+    <div class="section-eyebrow">How it works</div>
+    <h2>Four steps from sign-up to offer.</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="num">STEP 01</div>
+        <h4>Upload your résumé</h4>
+        <p>Our AI reads it and identifies target roles, gaps, and strengths.</p>
+      </div>
+      <div class="step">
+        <div class="num">STEP 02</div>
+        <h4>Practice with the AI agent</h4>
+        <p>Mock interviews tailored to the jobs you actually want.</p>
+      </div>
+      <div class="step">
+        <div class="num">STEP 03</div>
+        <h4>Get scored feedback</h4>
+        <p>See where you shine and exactly what to fix before the real thing.</p>
+      </div>
+      <div class="step">
+        <div class="num">STEP 04</div>
+        <h4>Apply with confidence</h4>
+        <p>Apply to matched jobs in one click — and stand out to recruiters.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-banner">
+    <h2>Your next interview starts here.</h2>
+    <p>Join 250,000+ candidates using AI Interview Practice to land better roles, faster.</p>
+    <button class="btn btn-red" style="padding:14px 32px; font-size:16px;">Get started — it's free</button>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-grid">
+      <div>
+        <h5>Practice</h5>
+        <a>Mock interviews</a>
+        <a>Coding</a>
+        <a>System design</a>
+        <a>Behavioral</a>
+      </div>
+      <div>
+        <h5>Jobs</h5>
+        <a>Browse roles</a>
+        <a>For recruiters</a>
+        <a>Talent network</a>
+        <a>Salary insights</a>
+      </div>
+      <div>
+        <h5>Company</h5>
+        <a>About</a>
+        <a>Careers</a>
+        <a>Press</a>
+        <a>Contact</a>
+      </div>
+      <div>
+        <h5>Support</h5>
+        <a>Help center</a>
+        <a>Privacy</a>
+        <a>Terms</a>
+        <a>Accessibility</a>
+      </div>
+    </div>
+    <div class="copy">© 2026 AI Interview Practice. All rights reserved.</div>
+  </footer>
+
+  <!-- CHATBOT -->
+  <button class="chat-fab" id="chatFab" title="Chat with AI Coach">💬</button>
+  <div class="chat-window" id="chatWindow">
+    <div class="chat-head">
+      <div class="title">
+        <div class="av">AI</div>
+        <div>
+          <h4>Interview Coach</h4>
+          <small>● Online — replies instantly</small>
+        </div>
+      </div>
+      <button class="chat-close" id="chatClose">×</button>
+    </div>
+    <div class="chat-body" id="chatBody">
+      <div class="msg bot">Hi! 👋 I'm your AI Interview Coach. I can help you practice, find matching jobs, or get feedback on your résumé.</div>
+      <div class="msg bot">What would you like to do today?
+        <div class="quick-replies">
+          <button class="qr" data-q="Start a mock interview">Start a mock interview</button>
+          <button class="qr" data-q="Find matching jobs">Find matching jobs</button>
+          <button class="qr" data-q="Review my resume">Review my résumé</button>
+        </div>
+      </div>
+    </div>
+    <div class="chat-input">
+      <input id="chatInput" placeholder="Type a message..." />
+      <button id="chatSend">Send</button>
+    </div>
+  </div>
+
+<script>
+  const fab = document.getElementById('chatFab');
+  const win = document.getElementById('chatWindow');
+  const closeBtn = document.getElementById('chatClose');
+  const body = document.getElementById('chatBody');
+  const input = document.getElementById('chatInput');
+  const send = document.getElementById('chatSend');
+
+  fab.addEventListener('click', () => win.classList.toggle('open'));
+  closeBtn.addEventListener('click', () => win.classList.remove('open'));
+
+  function addMsg(text, who) {
+    const div = document.createElement('div');
+    div.className = 'msg ' + who;
+    div.textContent = text;
+    body.appendChild(div);
+    body.scrollTop = body.scrollHeight;
+    return div;
+  }
+
+  function botReply(userText) {
+    const t = userText.toLowerCase();
+    let reply = "Got it. Let me set that up for you. Which role are you targeting?";
+    let chips = ["Software Engineer", "Data Scientist", "Product Manager", "AI / ML"];
+
+    if (t.includes("mock") || t.includes("interview") || t.includes("practice")) {
+      reply = "Great — let's run a mock interview. Which track would you like?";
+      chips = ["Behavioral", "Coding", "System Design", "Product Sense"];
+    } else if (t.includes("job") || t.includes("match") || t.includes("role")) {
+      reply = "I can pull matching jobs based on your résumé. What level are you looking for?";
+      chips = ["Entry-level", "Mid-level", "Senior", "Staff+"];
+    } else if (t.includes("resume") || t.includes("résumé") || t.includes("cv")) {
+      reply = "Sure! Upload your résumé and I'll highlight what to fix before your next interview.";
+      chips = ["Upload résumé", "Use last upload", "Maybe later"];
+    } else if (t.includes("hi") || t.includes("hello") || t.includes("hey")) {
+      reply = "Hi there! Ready to practice? I can run a mock interview tailored to your role.";
+      chips = ["Start mock interview", "Find jobs", "Review résumé"];
+    } else if (t.includes("software") || t.includes("engineer") || t.includes("coding")) {
+      reply = "Software Engineering it is. Here's a starter question: Tell me about a recent technical challenge you solved and how you approached it.";
+      chips = ["Answer by text", "Answer by voice", "Skip question"];
+    } else if (t.includes("data")) {
+      reply = "Data Science track loaded. First question: How would you design an A/B test for a new recommendation algorithm?";
+      chips = ["Answer", "Hint please", "Skip"];
+    } else if (t.includes("product")) {
+      reply = "PM track ready. Question: How would you improve the onboarding flow of an app you use daily?";
+      chips = ["Answer", "Hint", "Skip"];
+    }
+
+    setTimeout(() => {
+      const m = addMsg(reply, 'bot');
+      const wrap = document.createElement('div');
+      wrap.className = 'quick-replies';
+      chips.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'qr';
+        b.textContent = c;
+        b.onclick = () => handleSend(c);
+        wrap.appendChild(b);
+      });
+      m.appendChild(wrap);
+    }, 500);
+  }
+
+  function handleSend(text) {
+    if (!text || !text.trim()) return;
+    addMsg(text, 'user');
+    input.value = '';
+    botReply(text);
+  }
+
+  send.addEventListener('click', () => handleSend(input.value));
+  input.addEventListener('keypress', e => { if (e.key === 'Enter') handleSend(input.value); });
+
+  body.addEventListener('click', e => {
+    if (e.target.classList.contains('qr')) {
+      handleSend(e.target.dataset.q || e.target.textContent);
+    }
+  });
+</script>
+</body>
+</html>
