@@ -640,9 +640,17 @@
       <input id="chatInput" placeholder="Type a message..." />
       <button id="chatSend">Send</button>
     </div>
+    <input type="file" id="resumeFile"
+           accept=".pdf,.doc,.docx,.txt,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+           style="display:none" />
   </div>
 
 <script>
+  // Always start at the top of the page on load/refresh.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.addEventListener('load', () => window.scrollTo(0, 0));
+  window.addEventListener('beforeunload', () => window.scrollTo(0, 0));
+
   const fab = document.getElementById('chatFab');
   const win = document.getElementById('chatWindow');
   const closeBtn = document.getElementById('chatClose');
@@ -662,53 +670,441 @@
     return div;
   }
 
-  function botReply(userText) {
-    const t = userText.toLowerCase();
-    let reply = "Got it. Let me set that up for you. Which role are you targeting?";
-    let chips = ["Software Engineer", "Data Scientist", "Product Manager", "AI / ML"];
+  // -------- Backend config --------
+  const API_BASE = "http://localhost:8001";
 
-    if (t.includes("mock") || t.includes("interview") || t.includes("practice")) {
-      reply = "Great — let's run a mock interview. Which track would you like?";
-      chips = ["Behavioral", "Coding", "System Design", "Product Sense"];
-    } else if (t.includes("job") || t.includes("match") || t.includes("role")) {
-      reply = "I can pull matching jobs based on your résumé. What level are you looking for?";
-      chips = ["Entry-level", "Mid-level", "Senior", "Staff+"];
-    } else if (t.includes("resume") || t.includes("résumé") || t.includes("cv")) {
-      reply = "Sure! Upload your résumé and I'll highlight what to fix before your next interview.";
-      chips = ["Upload résumé", "Use last upload", "Maybe later"];
-    } else if (t.includes("hi") || t.includes("hello") || t.includes("hey")) {
-      reply = "Hi there! Ready to practice? I can run a mock interview tailored to your role.";
-      chips = ["Start mock interview", "Find jobs", "Review résumé"];
-    } else if (t.includes("software") || t.includes("engineer") || t.includes("coding")) {
-      reply = "Software Engineering it is. Here's a starter question: Tell me about a recent technical challenge you solved and how you approached it.";
-      chips = ["Answer by text", "Answer by voice", "Skip question"];
-    } else if (t.includes("data")) {
-      reply = "Data Science track loaded. First question: How would you design an A/B test for a new recommendation algorithm?";
-      chips = ["Answer", "Hint please", "Skip"];
-    } else if (t.includes("product")) {
-      reply = "PM track ready. Question: How would you improve the onboarding flow of an app you use daily?";
-      chips = ["Answer", "Hint", "Skip"];
+  // -------- Session state --------
+  const state = {
+    stage: 'idle',
+    sessionId: null,
+    resume: null,
+    track: null,
+    role: null,
+    currentQuestion: null,
+    askedCount: 0,
+    maxQuestions: 5
+  };
+
+  function renderChips(parent, chips, action) {
+    const wrap = document.createElement('div');
+    wrap.className = 'quick-replies';
+    chips.forEach(c => {
+      const b = document.createElement('button');
+      b.className = 'qr';
+      b.textContent = c;
+      b.onclick = () => handleSend(c);
+      wrap.appendChild(b);
+    });
+    if (action === "openUpload") {
+      const up = document.createElement('button');
+      up.className = 'qr';
+      up.textContent = "📎 Choose file";
+      up.style.background = '#ee0000';
+      up.style.color = '#fff';
+      up.style.borderColor = '#ee0000';
+      up.onclick = () => document.getElementById('resumeFile').click();
+      wrap.appendChild(up);
+    }
+    parent.appendChild(wrap);
+  }
+
+  function botSay(text, chips = [], action = null, delay = 500) {
+    setTimeout(() => {
+      const m = addMsg(text, 'bot');
+      if (chips.length || action) renderChips(m, chips, action);
+    }, delay);
+  }
+
+  function botReply(userText) {
+    const t = userText.toLowerCase().trim();
+
+    // STAGE: idle / entry intents
+    if (state.stage === 'idle') {
+      if (t.includes("mock") || t.includes("interview") || t.includes("practice")) {
+        state.stage = 'awaitUpload';
+        botSay("Great — before we start your mock interview, please upload your résumé so I can tailor questions to your background.",
+               ["Upload résumé", "Skip for now"]);
+        return;
+      }
+      if (t.includes("job") || t.includes("match") || t.includes("role")) {
+        botSay("I can pull matching jobs based on your résumé. What level are you looking for?",
+               ["Entry-level", "Mid-level", "Senior", "Staff+"]);
+        return;
+      }
+      if (t.includes("resume") || t.includes("résumé") || t.includes("cv")) {
+        state.stage = 'awaitUpload';
+        botSay("Sure! Upload your résumé and I'll highlight what to fix before your next interview.",
+               ["Upload résumé"], "openUpload");
+        return;
+      }
+      botSay("Hi! What would you like to do today?",
+             ["Start a mock interview", "Find matching jobs", "Review my résumé"]);
+      return;
     }
 
-    setTimeout(() => {
-      const m = addMsg(reply, 'bot');
-      const wrap = document.createElement('div');
-      wrap.className = 'quick-replies';
-      chips.forEach(c => {
-        const b = document.createElement('button');
-        b.className = 'qr';
-        b.textContent = c;
-        b.onclick = () => handleSend(c);
-        wrap.appendChild(b);
-      });
-      m.appendChild(wrap);
-    }, 500);
+    // STAGE: awaitUpload
+    if (state.stage === 'awaitUpload') {
+      if (t.includes("upload")) {
+        botSay("Sure — click below to upload your résumé (PDF, DOC, DOCX, or TXT).", [], "openUpload");
+        return;
+      }
+      if (t.includes("skip")) {
+        state.stage = 'chooseTrack';
+        botSay("No problem — we'll start with a generic mock interview. Which track would you like?",
+               ["Behavioral", "Coding", "System Design", "Technical Interview"]);
+        return;
+      }
+    }
+
+    // STAGE: chooseTrack
+    if (state.stage === 'chooseTrack') {
+      if (t.includes("behavioral") || t.includes("coding") || t.includes("system") || t.includes("design") || t.includes("technical")) {
+        state.track = userText;
+        state.stage = 'chooseRole';
+        botSay("Got it. Let me set that up for you. Which role are you targeting?",
+               ["Software Engineer", "Data Scientist", "Product Manager", "AI / ML", "Data Engineer"]);
+        return;
+      }
+    }
+
+    // STAGE: chooseRole
+    if (state.stage === 'chooseRole') {
+      let matchedRole = null;
+      if (t.includes("data engineer")) matchedRole = "Data Engineer";
+      else if (t.includes("software") || t.includes("engineer")) matchedRole = "Software Engineer";
+      else if (t.includes("data scientist") || t === "data scientist" || t.includes("data science")) matchedRole = "Data Scientist";
+      else if (t.includes("product")) matchedRole = "Product Manager";
+      else if (t.includes("ai") || t.includes("ml")) matchedRole = "AI / ML";
+
+      if (matchedRole) {
+        state.role = matchedRole;
+        state.askedCount = 0;
+        state.stage = 'inQuestion';
+        fetchNextQuestion();
+        return;
+      }
+    }
+
+    // STAGE: inQuestion
+    if (state.stage === 'inQuestion') {
+      if (t.includes("list")) {
+        fetchQuestionList();
+        return;
+      }
+      if (t.includes("voice")) {
+        startVoiceFlow();
+        return;
+      }
+      if (t.includes("skip")) {
+        nextQuestion();
+        return;
+      }
+    }
+
+    // Fallback
+    botSay("Could you rephrase that? You can also tap one of the suggestions.");
   }
+
+  async function fetchNextQuestion() {
+    if (state.askedCount >= state.maxQuestions) {
+      state.stage = 'idle';
+      botSay("🎉 Nice work — that's the end of this mock interview. Want to try another track?",
+             ["Start a mock interview", "Find matching jobs"]);
+      return;
+    }
+    try {
+      const res = await fetch(`${API_BASE}/next-question`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: state.sessionId || 'anon',
+          track: state.track || 'Behavioral',
+          role: state.role || 'Software Engineer'
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      state.currentQuestion = data.question;
+      state.askedCount++;
+      const label = state.askedCount === 1 ? "Here's your first question" : `Question ${state.askedCount}`;
+      botSay(`${label}: ${data.question}`, ["Answer by voice", "List of interview questions", "Skip question"]);
+    } catch (e) {
+      console.error(e);
+      botSay(`⚠️ Couldn't reach the AI backend (${e.message}). Make sure the server is running on ${API_BASE}.`,
+             ["Try again"]);
+    }
+  }
+
+  function nextQuestion() { fetchNextQuestion(); }
+
+  async function fetchQuestionList() {
+    try {
+      const res = await fetch(`${API_BASE}/list-questions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: state.sessionId || 'anon',
+          track: state.track || 'Behavioral',
+          role: state.role || 'Software Engineer',
+          count: 8
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const list = (data.questions || []).map((q, i) => `${i + 1}. ${q}`).join("\n");
+      botSay(`Here are ${data.questions.length} ${state.role} ${state.track || ''} questions:\n\n${list}`,
+             ["Answer by voice", "Skip question"], null, 200);
+    } catch (e) {
+      console.error(e);
+      botSay(`⚠️ Couldn't fetch the question list (${e.message}).`,
+             ["Answer by voice", "Skip question"]);
+    }
+  }
+
+  // -------- Voice flow --------
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let liveMsgEl = null;
+  let silenceTimer = null;
+
+  function speak(text, onEnd) {
+    if (!('speechSynthesis' in window)) { onEnd && onEnd(); return; }
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 1;
+    u.pitch = 1;
+    u.onend = () => onEnd && onEnd();
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  }
+
+  function startVoiceFlow() {
+    state.stage = 'voiceTest';
+    botSay("🔊 First, a quick speaker test. You should hear a short message now…", [], null, 200);
+    setTimeout(() => {
+      speak("This is a speaker test. If you can hear me clearly, click Continue.", () => {});
+      setTimeout(() => {
+        const m = addMsg("Did you hear that clearly?", 'bot');
+        renderChips(m, ["Yes, continue", "Replay test"]);
+        m.querySelectorAll('.qr').forEach(b => {
+          b.onclick = () => {
+            if (b.textContent.startsWith("Replay")) {
+              speak("This is a speaker test. If you can hear me clearly, click Continue.");
+            } else {
+              addMsg("Yes, continue", 'user');
+              askQuestionByVoice();
+            }
+          };
+        });
+      }, 1200);
+    }, 1000);
+  }
+
+  function askQuestionByVoice() {
+    if (!SpeechRecognition) {
+      botSay("⚠️ Your browser doesn't support speech recognition. Try Chrome or Edge. You can still type your answer below.");
+      state.stage = 'inQuestion';
+      return;
+    }
+    const q = state.currentQuestion;
+    botSay(`🎤 I'll now read the question. Start speaking after the chime. Pause when you're done.`, [], null, 200);
+    setTimeout(() => {
+      addMsg(`❓ ${q}`, 'bot');
+      speak(q, () => {
+        startListening();
+      });
+    }, 1000);
+  }
+
+  let listeningFinalTranscript = '';
+  let silenceWatchdog = null;
+  let doneMsgEl = null;
+  const SILENCE_MS = 18000; // 15–20s gap = answer complete
+
+  function startListening() {
+    state.stage = 'listening';
+    recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+
+    liveMsgEl = addMsg("🎙️ Listening…", 'user');
+    listeningFinalTranscript = '';
+    let hasSpoken = false;
+
+    // "Done Talking" CTA — no instruction text shown. User can click anytime.
+    doneMsgEl = document.createElement('div');
+    doneMsgEl.className = 'quick-replies';
+    doneMsgEl.style.alignSelf = 'flex-start';
+    doneMsgEl.style.margin = '4px 0 0 4px';
+    const doneBtn = document.createElement('button');
+    doneBtn.className = 'qr';
+    doneBtn.textContent = "🛑 Done Talking";
+    doneBtn.style.background = '#ee0000';
+    doneBtn.style.color = '#fff';
+    doneBtn.style.borderColor = '#ee0000';
+    doneBtn.onclick = () => finishListening(listeningFinalTranscript.trim());
+    doneMsgEl.appendChild(doneBtn);
+    body.appendChild(doneMsgEl);
+    body.scrollTop = body.scrollHeight;
+
+    // Silence watchdog: 18 seconds of no new speech → finish.
+    function armSilence() {
+      if (silenceWatchdog) clearTimeout(silenceWatchdog);
+      silenceWatchdog = setTimeout(() => {
+        finishListening(listeningFinalTranscript.trim(), /*skipped=*/!hasSpoken);
+      }, SILENCE_MS);
+    }
+    armSilence();
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const r = event.results[i];
+        if (r.isFinal) listeningFinalTranscript += r[0].transcript + ' ';
+        else interim += r[0].transcript;
+      }
+      const combined = (listeningFinalTranscript + interim).trim();
+      if (combined.length > 0) {
+        hasSpoken = true;
+        liveMsgEl.textContent = "🎙️ " + combined;
+        armSilence(); // any new speech resets the gap timer
+      }
+      body.scrollTop = body.scrollHeight;
+    };
+
+    recognition.onerror = (e) => {
+      console.error(e);
+      cleanupListening();
+      state.stage = 'inQuestion';
+      botSay("⚠️ I couldn't hear you. Please check microphone permissions.",
+             ["Try again", "Skip question"]);
+    };
+
+    recognition.onend = () => {
+      if (state.stage === 'listening') {
+        try { recognition.start(); } catch(e) {}
+      }
+    };
+
+    try { recognition.start(); } catch(e) {}
+  }
+
+  function cleanupListening() {
+    if (silenceWatchdog) { clearTimeout(silenceWatchdog); silenceWatchdog = null; }
+    if (doneMsgEl) { doneMsgEl.remove(); doneMsgEl = null; }
+  }
+
+  async function finishListening(transcript, skipped = false) {
+    state.stage = 'inQuestion';
+    if (recognition) { try { recognition.stop(); } catch(e) {} recognition = null; }
+    cleanupListening();
+
+    if (skipped || !transcript) {
+      if (liveMsgEl) liveMsgEl.textContent = "(no answer recorded)";
+    } else {
+      liveMsgEl.textContent = transcript;
+
+      // Save the answer to the candidate's interview_answers/answers.csv.
+      fetch(`${API_BASE}/save-answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: state.sessionId || 'anon',
+          question: state.currentQuestion,
+          answer: transcript,
+          is_followup: !!state.isFollowup,
+          role: state.role,
+          track: state.track
+        })
+      }).catch(() => {});
+
+      // Background scoring — silent, not shown in chat.
+      fetch(`${API_BASE}/evaluate-answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          session_id: state.sessionId || 'anon',
+          question: state.currentQuestion,
+          answer: transcript
+        })
+      }).catch(() => {});
+    }
+    state.isFollowup = false;
+    // Move on to the next question with no feedback shown.
+    fetchNextQuestion();
+  }
+
+  const ALLOWED_EXT = ['pdf','doc','docx','txt'];
+  const MAX_MB = 10;
+
+  document.getElementById('resumeFile').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (!ALLOWED_EXT.includes(ext)) {
+      addMsg(`⚠️ "${file.name}" is not a supported document. Please upload PDF, DOC, DOCX, or TXT.`, 'bot');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > MAX_MB * 1024 * 1024) {
+      addMsg(`⚠️ "${file.name}" is too large (${(file.size/1024/1024).toFixed(1)} MB). Max ${MAX_MB} MB.`, 'bot');
+      e.target.value = '';
+      return;
+    }
+
+    state.resume = file.name;
+    addMsg("📎 " + file.name, 'user');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const res = await fetch(`${API_BASE}/upload-resume`, { method: 'POST', body: form });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => '');
+        throw new Error(`HTTP ${res.status} ${errText}`);
+      }
+      const data = await res.json();
+      state.sessionId = data.session_id;
+      state.candidateName = data.candidate_name || null;
+
+      const greetName = state.candidateName || "there";
+      addMsg(`Hey ${greetName} — 👋 All the best for the interview!`, 'bot');
+
+      state.stage = 'chooseTrack';
+      botSay("Great — let's run your mock interview. Which track would you like?",
+             ["Behavioral", "Coding", "System Design", "Technical Interview"]);
+    } catch (err) {
+      console.error(err);
+      addMsg(`⚠️ Upload failed (${err.message}). Is the backend running on ${API_BASE}?`, 'bot');
+      state.stage = 'chooseTrack';
+      botSay("Continue anyway? Which track would you like?",
+             ["Behavioral", "Coding", "System Design", "Technical Interview"]);
+    }
+  });
 
   function handleSend(text) {
     if (!text || !text.trim()) return;
     addMsg(text, 'user');
     input.value = '';
+
+    // Handle special control buttons during/after Q&A
+    const t = text.toLowerCase();
+    if (t === "next question") { nextQuestion(); return; }
+    if (t === "repeat question") {
+      const q = state.questions[state.questionIndex];
+      speak(q);
+      botSay(`❓ ${q}`, ["Answer by voice", "List of interview questions", "Skip question"]);
+      return;
+    }
+    if (t === "end interview") {
+      state.stage = 'idle';
+      botSay("Interview ended. Great job! Want to try another track?",
+             ["Start a mock interview", "Find matching jobs"]);
+      return;
+    }
+    if (t === "try again" && state.stage === 'inQuestion') { askQuestionByVoice(); return; }
+    if (t === "answer follow-up by voice") { askQuestionByVoice(); return; }
+
     botReply(text);
   }
 
@@ -716,7 +1112,7 @@
   input.addEventListener('keypress', e => { if (e.key === 'Enter') handleSend(input.value); });
 
   body.addEventListener('click', e => {
-    if (e.target.classList.contains('qr')) {
+    if (e.target.classList.contains('qr') && !e.target.onclick) {
       handleSend(e.target.dataset.q || e.target.textContent);
     }
   });
